@@ -1,0 +1,153 @@
+services:
+  kafka:
+    image: apache/kafka:latest
+    container_name: kafka
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    env_file:
+      - .env
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  api:
+    build: .
+    container_name: verssione-ai-platform
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./app:/app/app
+      - ./main.py:/app/main.py
+      - ./run_mcp_server.py:/app/run_mcp_server.py
+      - ./yaml:/app/yaml
+    restart: unless-stopped
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  worker-endpoint-processor:
+    build: .
+    command: python -m app.workers.endpoint_processor_worker
+    env_file:
+      - .env
+    volumes:
+      - ./app:/app/app
+      - ./yaml:/app/yaml
+    restart: unless-stopped
+    networks:
+      - app_network
+    depends_on:
+      kafka:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+    healthcheck:
+      disable: true
+
+  worker-aggregator:
+    build: .
+    container_name: verssione-ai-worker-aggregator
+    command: python -m app.workers.transformation_aggregator_worker
+    env_file:
+      - .env
+    volumes:
+      - ./app:/app/app
+      - ./yaml:/app/yaml
+    restart: unless-stopped
+    networks:
+      - app_network
+    depends_on:
+      kafka:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    networks:
+      - app_network
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: always
+    container_name: qdrant
+    ports:
+      - 6333:6333
+      - 6334:6334
+    expose:
+      - 6333
+      - 6334
+    environment:
+      - QDRANT__LOG_LEVEL=INFO
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/6333"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: cwd
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cwd
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cwd -d cwd"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  qdrant_data:
+  postgres_data:
+  kafka_data:
+
+networks:
+  app_network:
+    driver: bridge

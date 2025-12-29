@@ -1,0 +1,62 @@
+# Core Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.7.4
+pydantic-settings==2.1.0
+python-multipart==0.0.6
+
+# HTTP Client
+httpx==0.27.2
+
+# YAML Processing
+PyYAML==6.0.1
+
+# Web Scraping
+playwright>=1.40.0
+beautifulsoup4>=4.12.0
+html2text>=2024.2.0
+
+# Agent - LLM Providers
+anthropic==0.18.1
+openai==1.104.2
+tiktoken==0.9.0
+litellm>=1.79.1
+
+# MCP (Model Context Protocol)
+# mcp==1.0.0  # Instalado separadamente para evitar conflitos
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+pytest-cov==4.1.0
+pytest-httpx==0.30.0
+
+# Vector Database
+qdrant-client==1.7.3
+
+# PDF Processing
+PyMuPDF==1.24.14
+pypdf>=4.0.0
+
+# Document Parsers (Entrega 4)
+python-docx>=1.1.0
+python-pptx>=0.6.23
+pandas>=2.1.0
+openpyxl>=3.1.2
+chardet>=5.2.0
+
+# Agent Framework
+langchain>=0.3.0
+langchain-openai>=0.3.0
+langgraph>=0.6.0
+
+# Authentication
+python-jose[cryptography]==3.3.0
+
+# Kafka - Message Queue
+aiokafka==0.10.0
+
+# Code Quality
+black==23.12.1
+ruff==0.1.11
+mypy==1.8.0
